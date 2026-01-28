@@ -23,9 +23,14 @@ logging.basicConfig(
 logger = logging.getLogger("mathcad-mcp")
 
 # Import MathcadPy - this will fail if it's not installed
-from MathcadPy import Mathcad, Worksheet
-import win32com.client
-logger.info("Successfully imported MathcadPy and COM components")
+try:
+    from MathcadPy import Mathcad, Worksheet
+    import win32com.client
+    logger.info("Successfully imported MathcadPy and COM components")
+    MATHCAD_AVAILABLE = True
+except ImportError:
+    logger.warning("MathcadPy or win32com not available - running in simulation mode")
+    MATHCAD_AVAILABLE = False
 
 # MCP import
 try:
@@ -35,12 +40,29 @@ except ImportError:
 
 @dataclass
 class MathcadContext:
-    app: Mathcad
-    worksheets: Dict[str, Worksheet]
+    app: Any
+    worksheets: Dict[str, Any]
 
 @asynccontextmanager
 async def mathcad_lifespan(server: FastMCP) -> AsyncIterator[MathcadContext]:
     """Manage Mathcad application lifecycle."""
+    if not MATHCAD_AVAILABLE:
+        logger.info("Running in simulation mode (no MathCAD available)")
+        # Create a mock context for testing
+        class MockMathcad:
+            def get_version(self):
+                return "Mock MathCAD 5.0 (Simulation Mode)"
+            def worksheet_names(self):
+                return []
+            @property
+            def open_worksheets(self):
+                return {}
+            def worksheet_paths(self):
+                return []
+        
+        mock_app = MockMathcad()
+        yield MathcadContext(app=mock_app, worksheets={})
+        return
     logger.info("Starting MathCAD application...")
     try:
         visible = os.environ.get("MATHCAD_VISIBLE", "true").lower() == "true"
@@ -833,3 +855,10 @@ Required Fields: {fields}
 # --------------------------------------------------------------------------
 if __name__ == "__main__":
     mcp.run(transport='stdio')
+
+def main():
+    """Main entry point for the MCP server."""
+    mcp.run(transport='stdio')
+
+if __name__ == "__main__":
+    main()

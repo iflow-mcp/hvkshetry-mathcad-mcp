@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iflow-mcp_hvkshetry-mathcad-mcp"
+version = "0.1.0"
+description = "A Model Context Protocol (MCP) server for PTC MathCAD Prime integration"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=0.2.0",
+]
+
+[project.optional-dependencies]
+windows = [
+    "MathcadPy>=0.0.4",
+    "pywin32>=306",
+]
+
+[project.scripts]
+mathcad-mcp = "standalone:main"
+
+[tool.setuptools]
+py-modules = ["standalone"]
